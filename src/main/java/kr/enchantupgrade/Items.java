@@ -55,7 +55,8 @@ public final class Items {
         meta.lore(List.of(
                 text("인첸트 테이블을 연 상태에서", NamedTextColor.GRAY),
                 text("아이템 칸의 장비를 이 책으로 클릭하면", NamedTextColor.GRAY),
-                text("랜덤한 인첸트가 부여됩니다.", NamedTextColor.GRAY)
+                text("기존 인첸트가 사라지고", NamedTextColor.GRAY),
+                text("새로운 랜덤 인첸트가 부여됩니다.", NamedTextColor.GRAY)
         ));
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(BOOK_KEY, PersistentDataType.BYTE, (byte) 1);

@@ -15,7 +15,7 @@ public final class EnchantUpgradePlugin extends JavaPlugin {
         upgrades = new UpgradeManager(this);
 
         getServer().getPluginManager().registerEvents(new EnchantListener(this), this);
-        getServer().getPluginManager().registerEvents(new UpgradeListener(upgrades), this);
+        getServer().getPluginManager().registerEvents(new UpgradeListener(this, upgrades), this);
         getServer().getPluginManager().registerEvents(new BonusListener(this), this);
 
         bonusTask = new BonusTask(this);

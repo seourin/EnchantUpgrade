@@ -11,6 +11,8 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.enchantment.PrepareItemEnchantEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.ItemStack;
@@ -20,8 +22,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 인첸트 테이블을 연 상태에서, 아이템 칸의 장비를 인첸트 북(커서)으로 클릭하면
- * 랜덤한 인첸트를 부여한다.
+ * 인첸트 테이블 전용 처리
+ *  - 바닐라 인첸트 기능 제거
+ *  - 아이템 칸의 장비를 인첸트 북(커서)으로 클릭하면, 기존 인첸트를 모두 지우고
+ *    (누적 X) 랜덤한 개수(min-count ~ max-count)의 인첸트를 새로 부여한다.
  */
 public final class EnchantListener implements Listener {
 
@@ -32,6 +36,22 @@ public final class EnchantListener implements Listener {
         this.plugin = plugin;
     }
 
+    // ------------------------------------------------------------
+    // 바닐라 인첸트 기능 제거
+    // ------------------------------------------------------------
+    @EventHandler
+    public void onPrepareEnchant(PrepareItemEnchantEvent e) {
+        e.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onEnchantItem(EnchantItemEvent e) {
+        e.setCancelled(true);
+    }
+
+    // ------------------------------------------------------------
+    // 인첸트 북 사용
+    // ------------------------------------------------------------
     @EventHandler
     public void onClick(InventoryClickEvent e) {
         if (e.getInventory().getType() != InventoryType.ENCHANTING) {
@@ -59,15 +79,15 @@ public final class EnchantListener implements Listener {
             return;
         }
 
-        int max = plugin.getConfig().getInt("enchanting.max-enchantments", 8);
-        if (target.getEnchantments().size() >= max) {
-            player.sendMessage(Component.text("이미 최대 인첸트 개수(" + max + "개)에 도달했습니다.", NamedTextColor.RED));
-            return;
+        // 복사본에서 작업: 부여에 실패하면 원본 인첸트도, 책도 그대로 유지된다.
+        ItemStack result = target.clone();
+        for (Enchantment old : new ArrayList<>(result.getEnchantments().keySet())) {
+            result.removeEnchantment(old);
         }
 
-        List<Component> added = applyRandom(target, max);
+        List<Component> added = applyRandom(result);
         if (added.isEmpty()) {
-            player.sendMessage(Component.text("이 아이템에 더 부여할 수 있는 인첸트가 없습니다.", NamedTextColor.RED));
+            player.sendMessage(Component.text("이 아이템에 부여할 수 있는 인첸트가 없습니다.", NamedTextColor.RED));
             return;
         }
 
@@ -76,32 +96,32 @@ public final class EnchantListener implements Listener {
         book.setAmount(book.getAmount() - 1);
         player.setItemOnCursor(book.getAmount() <= 0 ? null : book);
 
-        e.getView().getTopInventory().setItem(0, target);
+        e.getView().getTopInventory().setItem(0, result);
         player.playSound(player.getLocation(), Sound.BLOCK_ENCHANTMENT_TABLE_USE, 1.0f, 1.0f);
-        player.sendMessage(Component.text("인첸트가 부여되었습니다:", NamedTextColor.LIGHT_PURPLE));
+        player.sendMessage(Component.text("기존 인첸트가 사라지고 새로운 인첸트 " + added.size() + "개가 부여되었습니다:",
+                NamedTextColor.LIGHT_PURPLE));
         for (Component c : added) {
             player.sendMessage(Component.text(" - ", NamedTextColor.GRAY).append(c));
         }
     }
 
-    /** 랜덤 인첸트 1개(+확률적으로 추가/저주)를 부여하고, 부여된 인첸트 이름 목록을 반환 */
-    private List<Component> applyRandom(ItemStack item, int max) {
+    // ------------------------------------------------------------
+    // 랜덤 부여
+    // ------------------------------------------------------------
+    /** min-count ~ max-count 사이의 랜덤 개수만큼 부여(+확률적으로 저주 1개). 부여된 인첸트 이름 목록 반환 */
+    private List<Component> applyRandom(ItemStack item) {
         List<Component> added = new ArrayList<>();
-        double extraChance = plugin.getConfig().getDouble("enchanting.extra-enchant-chance", 0.10);
+        int min = Math.max(1, plugin.getConfig().getInt("enchanting.min-count", 1));
+        int max = Math.max(min, plugin.getConfig().getInt("enchanting.max-count", 7));
         double curseChance = plugin.getConfig().getDouble("enchanting.curse-chance", 0.01);
 
-        // 기본 1개
-        if (!addOne(item, false, added)) {
-            return added;
-        }
-        // 추가 인첸트
-        while (item.getEnchantments().size() < max && random.nextDouble() < extraChance) {
+        int count = min + random.nextInt(max - min + 1);
+        for (int i = 0; i < count; i++) {
             if (!addOne(item, false, added)) {
-                break;
+                break; // 더 붙일 수 있는 인첸트가 없음
             }
         }
-        // 저주
-        if (item.getEnchantments().size() < max && random.nextDouble() < curseChance) {
+        if (!added.isEmpty() && random.nextDouble() < curseChance) {
             addOne(item, true, added);
         }
         return added;
@@ -120,6 +140,7 @@ public final class EnchantListener implements Listener {
     }
 
     private List<Enchantment> candidates(ItemStack item, boolean curse) {
+        boolean ignore = plugin.getConfig().getBoolean("enchanting.ignore-restrictions", false);
         List<Enchantment> list = new ArrayList<>();
         Registry<Enchantment> registry = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT);
         for (Enchantment en : registry) {
@@ -127,19 +148,25 @@ public final class EnchantListener implements Listener {
             if (isCurse != curse) {
                 continue;
             }
-            if (!en.canEnchantItem(item) || item.containsEnchantment(en)) {
+            if (item.containsEnchantment(en)) {
                 continue;
             }
-            boolean conflict = false;
-            for (Enchantment existing : item.getEnchantments().keySet()) {
-                if (en.conflictsWith(existing)) {
-                    conflict = true;
-                    break;
+            if (!ignore) {
+                if (!en.canEnchantItem(item)) {
+                    continue;
+                }
+                boolean conflict = false;
+                for (Enchantment existing : item.getEnchantments().keySet()) {
+                    if (en.conflictsWith(existing)) {
+                        conflict = true;
+                        break;
+                    }
+                }
+                if (conflict) {
+                    continue;
                 }
             }
-            if (!conflict) {
-                list.add(en);
-            }
+            list.add(en);
         }
         return list;
     }

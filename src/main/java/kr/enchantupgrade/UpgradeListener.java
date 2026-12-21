@@ -11,17 +11,17 @@ import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.Map;
-
 /**
  * 모루 왼쪽 칸에 장비, 오른쪽 칸에 강화석을 넣으면 결과칸에 강화 미리보기가 나타나고,
  * 결과를 꺼내면 확률에 따라 성공/실패/하락/파괴가 결정된다.
  */
 public final class UpgradeListener implements Listener {
 
+    private final EnchantUpgradePlugin plugin;
     private final UpgradeManager up;
 
-    public UpgradeListener(UpgradeManager up) {
+    public UpgradeListener(EnchantUpgradePlugin plugin, UpgradeManager up) {
+        this.plugin = plugin;
         this.up = up;
     }
 
@@ -82,7 +82,7 @@ public final class UpgradeListener implements Listener {
 
         UpgradeManager.Result result = up.roll(level);
 
-        // 재료 소모: 장비는 결과에 따라 돌려받고, 강화석은 1개 소모
+        // 재료 소모: 강화석은 1개 소모, 장비는 결과에 따라 모루 칸에 그대로 남긴다
         ItemStack stone = second.clone();
         stone.setAmount(stone.getAmount() - 1);
         inv.setItem(0, null);
@@ -115,12 +115,13 @@ public final class UpgradeListener implements Listener {
             }
         }
 
+        // 결과 아이템을 인벤토리로 보내지 않고 모루의 장비 칸(왼쪽)에 다시 넣어서
+        // 창을 닫지 않고 연속으로 강화할 수 있게 한다. (파괴된 경우 칸이 비어 있음)
         if (out != null) {
-            Map<Integer, ItemStack> left = player.getInventory().addItem(out);
-            for (ItemStack rest : left.values()) {
-                player.getWorld().dropItem(player.getLocation(), rest);
-            }
+            inv.setItem(0, out);
         }
         player.updateInventory();
+        // 모루 결과칸(미리보기)이 새 상태로 갱신되도록 다음 틱에 한 번 더 동기화
+        plugin.getServer().getScheduler().runTask(plugin, player::updateInventory);
     }
 }
