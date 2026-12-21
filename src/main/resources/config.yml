@@ -1,0 +1,46 @@
+# ==================================================================
+# 인첸트 북 (인첸트 테이블 랜덤 인첸트)
+# ==================================================================
+enchanting:
+  # 기본 1개 부여 후, 추가 인첸트가 계속 붙을 확률 (0.0 ~ 1.0)
+  extra-enchant-chance: 0.10
+  # 저주 인첸트가 붙을 확률 (0.0 ~ 1.0)
+  curse-chance: 0.01
+  # 아이템 하나에 붙을 수 있는 최대 인첸트 개수
+  max-enchantments: 8
+
+# ==================================================================
+# 강화석 (모루 강화, 최대 10강)
+# ==================================================================
+upgrade:
+  max-level: 10
+  # 모루 결과 아이템에 강화 확률을 표시할지 여부
+  show-success-chance: true
+  # 현재 강화 단계(0~9)에서 다음 단계로 시도할 때의 확률 (합계 1.0)
+  level-settings:
+    '0': { success: 0.90, failure: 0.10, downgrade: 0.0, destroy: 0.0 }
+    '1': { success: 0.80, failure: 0.20, downgrade: 0.0, destroy: 0.0 }
+    '2': { success: 0.70, failure: 0.30, downgrade: 0.0, destroy: 0.0 }
+    '3': { success: 0.60, failure: 0.40, downgrade: 0.0, destroy: 0.0 }
+    '4': { success: 0.50, failure: 0.50, downgrade: 0.0, destroy: 0.0 }
+    '5': { success: 0.50, failure: 0.40, downgrade: 0.08, destroy: 0.02 }
+    '6': { success: 0.50, failure: 0.35, downgrade: 0.10, destroy: 0.05 }
+    '7': { success: 0.50, failure: 0.25, downgrade: 0.15, destroy: 0.10 }
+    '8': { success: 0.50, failure: 0.10, downgrade: 0.20, destroy: 0.20 }
+    '9': { success: 0.50, failure: 0.0, downgrade: 0.0, destroy: 0.50 }
+
+  # 강화 1단계당 올라가는 수치
+  bonuses:
+    chestplate-health-per-level: 2.0
+    leggings-health-per-level: 2.0
+    boots-speed-multiplier-per-level: 0.05
+    # 투구: 화염/투사체/폭발 보호 인첸트 환산 레벨 (1레벨당 피해 8% 감소 기준)
+    helmet-protection-levels-per-level: 0.4
+    # 곡괭이/삽/도끼/괭이
+    tool-efficiency-per-level: 0.5
+    tool-unbreaking-per-level: 0.5
+    shield-unbreaking-per-level: 1.0
+    sword-attack-speed-per-level: 0.3
+    bow-current-health-damage-percent-per-level: 1.5
+    bow-current-health-damage-max-percent: 15.0
+    crossbow-damage-per-level: 0.5

@@ -1,0 +1,22 @@
+name: EnchantUpgrade
+version: "1.0.0"
+main: kr.enchantupgrade.EnchantUpgradePlugin
+api-version: '26.1'
+description: 인첸트 북(인첸트 테이블 랜덤 인첸트)과 강화석(모루 10강 강화) 시스템
+
+commands:
+  인첸트:
+    description: 인첸트 북을 지급합니다. (관리자 전용)
+    usage: /<command> [수량]
+    aliases: [enchantbook]
+    permission: enchantupgrade.admin
+  강화:
+    description: 강화석을 지급합니다. (관리자 전용)
+    usage: /<command> [수량]
+    aliases: [upgradestone]
+    permission: enchantupgrade.admin
+
+permissions:
+  enchantupgrade.admin:
+    description: 인첸트 북과 강화석을 꺼낼 수 있는 관리자 권한
+    default: op

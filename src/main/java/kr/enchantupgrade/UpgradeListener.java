@@ -1,0 +1,126 @@
+package kr.enchantupgrade;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Sound;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.inventory.AnvilInventory;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.Map;
+
+/**
+ * 모루 왼쪽 칸에 장비, 오른쪽 칸에 강화석을 넣으면 결과칸에 강화 미리보기가 나타나고,
+ * 결과를 꺼내면 확률에 따라 성공/실패/하락/파괴가 결정된다.
+ */
+public final class UpgradeListener implements Listener {
+
+    private final UpgradeManager up;
+
+    public UpgradeListener(UpgradeManager up) {
+        this.up = up;
+    }
+
+    @EventHandler
+    public void onPrepare(PrepareAnvilEvent e) {
+        AnvilInventory inv = e.getInventory();
+        ItemStack first = inv.getItem(0);
+        ItemStack second = inv.getItem(1);
+        if (second == null) {
+            return;
+        }
+        // 인첸트 북은 모루에서 사용 불가
+        if (Items.isBook(second)) {
+            e.setResult(null);
+            return;
+        }
+        if (!Items.isStone(second)) {
+            return;
+        }
+        if (first == null || !UpgradeManager.isUpgradable(first.getType())) {
+            e.setResult(null);
+            return;
+        }
+        int level = UpgradeManager.getLevel(first);
+        if (level >= up.maxLevel()) {
+            e.setResult(null);
+            return;
+        }
+        e.setResult(up.createPreview(first, level));
+        e.getView().setRepairCost(1);
+    }
+
+    @EventHandler
+    public void onResultClick(InventoryClickEvent e) {
+        if (!(e.getInventory() instanceof AnvilInventory inv)) {
+            return;
+        }
+        if (e.getRawSlot() != 2) {
+            return;
+        }
+        if (!Items.isPreview(e.getCurrentItem())) {
+            return;
+        }
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+
+        ItemStack first = inv.getItem(0);
+        ItemStack second = inv.getItem(1);
+        if (first == null || !Items.isStone(second)) {
+            return;
+        }
+        int level = UpgradeManager.getLevel(first);
+        if (level >= up.maxLevel()) {
+            return;
+        }
+
+        UpgradeManager.Result result = up.roll(level);
+
+        // 재료 소모: 장비는 결과에 따라 돌려받고, 강화석은 1개 소모
+        ItemStack stone = second.clone();
+        stone.setAmount(stone.getAmount() - 1);
+        inv.setItem(0, null);
+        inv.setItem(1, stone.getAmount() <= 0 ? null : stone);
+        inv.setItem(2, null);
+
+        ItemStack out = null;
+        switch (result) {
+            case SUCCESS -> {
+                out = first.clone();
+                UpgradeManager.setLevel(out, level + 1);
+                player.sendMessage(Component.text("강화 성공! +" + level + " -> +" + (level + 1), NamedTextColor.GREEN));
+                player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
+            }
+            case FAILURE -> {
+                out = first.clone();
+                player.sendMessage(Component.text("강화 실패... 강화 단계는 그대로입니다. (+" + level + ")", NamedTextColor.YELLOW));
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            }
+            case DOWNGRADE -> {
+                out = first.clone();
+                int down = Math.max(0, level - 1);
+                UpgradeManager.setLevel(out, down);
+                player.sendMessage(Component.text("강화 실패! 단계가 하락했습니다. +" + level + " -> +" + down, NamedTextColor.RED));
+                player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 0.7f);
+            }
+            case DESTROY -> {
+                player.sendMessage(Component.text("강화 실패! 장비가 파괴되었습니다.", NamedTextColor.DARK_RED));
+                player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
+            }
+        }
+
+        if (out != null) {
+            Map<Integer, ItemStack> left = player.getInventory().addItem(out);
+            for (ItemStack rest : left.values()) {
+                player.getWorld().dropItem(player.getLocation(), rest);
+            }
+        }
+        player.updateInventory();
+    }
+}
