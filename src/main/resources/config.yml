@@ -16,33 +16,34 @@ enchanting:
 # ==================================================================
 upgrade:
   max-level: 10
-  # 모루 결과 아이템에 강화 확률을 표시할지 여부
+  # 모루 결과 아이템에 강화 확률/능력치 변화를 표시할지 여부
   show-success-chance: true
-  # 현재 강화 단계(0~9)에서 다음 단계로 시도할 때의 확률 (합계 1.0)
+  # 현재 강화 단계(0~9)에서 다음 단계로 시도할 때의 확률(합계 1.0)과 필요 강화석 개수(stones)
+  # 모든 강화 가능 장비에 공통 적용됩니다. 단계가 오를수록 stones 가 늘어납니다.
   level-settings:
-    '0': { success: 0.90, failure: 0.10, downgrade: 0.0, destroy: 0.0 }
-    '1': { success: 0.80, failure: 0.20, downgrade: 0.0, destroy: 0.0 }
-    '2': { success: 0.70, failure: 0.30, downgrade: 0.0, destroy: 0.0 }
-    '3': { success: 0.60, failure: 0.40, downgrade: 0.0, destroy: 0.0 }
-    '4': { success: 0.50, failure: 0.50, downgrade: 0.0, destroy: 0.0 }
-    '5': { success: 0.50, failure: 0.40, downgrade: 0.08, destroy: 0.02 }
-    '6': { success: 0.50, failure: 0.35, downgrade: 0.10, destroy: 0.05 }
-    '7': { success: 0.50, failure: 0.25, downgrade: 0.15, destroy: 0.10 }
-    '8': { success: 0.50, failure: 0.10, downgrade: 0.20, destroy: 0.20 }
-    '9': { success: 0.50, failure: 0.0, downgrade: 0.0, destroy: 0.50 }
+    '0': { success: 0.90, failure: 0.10, downgrade: 0.0, destroy: 0.0, stones: 1 }
+    '1': { success: 0.80, failure: 0.20, downgrade: 0.0, destroy: 0.0, stones: 1 }
+    '2': { success: 0.70, failure: 0.30, downgrade: 0.0, destroy: 0.0, stones: 2 }
+    '3': { success: 0.60, failure: 0.40, downgrade: 0.0, destroy: 0.0, stones: 2 }
+    '4': { success: 0.50, failure: 0.50, downgrade: 0.0, destroy: 0.0, stones: 3 }
+    '5': { success: 0.50, failure: 0.40, downgrade: 0.08, destroy: 0.02, stones: 3 }
+    '6': { success: 0.50, failure: 0.35, downgrade: 0.10, destroy: 0.05, stones: 4 }
+    '7': { success: 0.50, failure: 0.25, downgrade: 0.15, destroy: 0.10, stones: 5 }
+    '8': { success: 0.50, failure: 0.10, downgrade: 0.20, destroy: 0.20, stones: 6 }
+    '9': { success: 0.50, failure: 0.0, downgrade: 0.0, destroy: 0.50, stones: 8 }
 
   # 강화 1단계당 올라가는 수치
   bonuses:
-    chestplate-health-per-level: 2.0
-    leggings-health-per-level: 2.0
-    boots-speed-multiplier-per-level: 0.05
-    # 투구: 화염/투사체/폭발 보호 인첸트 환산 레벨 (1레벨당 피해 8% 감소 기준)
-    helmet-protection-levels-per-level: 0.4
-    # 곡괭이/삽/도끼/괭이
-    tool-efficiency-per-level: 0.5
-    tool-unbreaking-per-level: 0.5
-    shield-unbreaking-per-level: 1.0
-    sword-attack-speed-per-level: 0.3
-    bow-current-health-damage-percent-per-level: 1.5
+    sword-attack-speed-per-level: 0.3            # 검: 공격 속도
+    bow-current-health-damage-percent-per-level: 1.5   # 활: 대상 현재 체력 비례 데미지(%)
     bow-current-health-damage-max-percent: 15.0
-    crossbow-damage-per-level: 0.5
+    crossbow-damage-per-level: 0.5               # 쇠뇌: 추가 고정 데미지
+    trident-extra-projectiles-per-level: 1.0     # 삼지창: 추가 투사체 개수
+    trident-spread-degrees: 5.0                  # 추가 삼지창이 퍼지는 각도
+    helmet-reduction-per-level: 0.08             # 투구: 보호 1레벨당 피해 감소 (화염/폭발/원거리 각각 적용)
+    chestplate-health-per-level: 2.0             # 갑옷: 최대 체력 (2.0 = 하트 한 칸)
+    leggings-health-per-level: 2.0               # 바지: 최대 체력
+    boots-speed-multiplier-per-level: 0.05       # 신발: 이동 속도 +5%
+    shield-unbreaking-per-level: 1.0             # 방패: 내구성
+    fishing-speed-per-level: 0.5                 # 낚싯대: 낚시찌 입질 속도 (0.5 = +50%)
+    # 곡괭이/도끼/삽/괭이는 홀수 강화에 내구성 +1, 짝수 강화에 효율 +1 (고정)

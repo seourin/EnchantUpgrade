@@ -34,9 +34,9 @@ public final class BonusTask extends BukkitRunnable {
         for (Player p : Bukkit.getOnlinePlayers()) {
             PlayerInventory inv = p.getInventory();
 
-            double health = up.bonus("chestplate-health-per-level", 2.0) * UpgradeManager.getLevel(inv.getChestplate())
-                    + up.bonus("leggings-health-per-level", 2.0) * UpgradeManager.getLevel(inv.getLeggings());
-            double speed = up.bonus("boots-speed-multiplier-per-level", 0.05) * UpgradeManager.getLevel(inv.getBoots());
+            double health = up.healthBonus(UpgradeManager.Kind.CHESTPLATE, UpgradeManager.getLevel(inv.getChestplate()))
+                    + up.healthBonus(UpgradeManager.Kind.LEGGINGS, UpgradeManager.getLevel(inv.getLeggings()));
+            double speed = up.speedBonus(UpgradeManager.getLevel(inv.getBoots()));
 
             ItemStack hand = inv.getItemInMainHand();
             int handLevel = UpgradeManager.getLevel(hand);
@@ -45,11 +45,9 @@ public final class BonusTask extends BukkitRunnable {
             if (handLevel > 0) {
                 Material type = hand.getType();
                 if (type.name().endsWith("_SWORD")) {
-                    attackSpeed = up.bonus("sword-attack-speed-per-level", 0.3) * handLevel;
+                    attackSpeed = up.attackSpeedBonus(handLevel);
                 } else if (UpgradeManager.isTool(type)) {
-                    // 효율 인첸트 환산: 레벨 e일 때 채굴 속도 보너스는 e*e+1
-                    double e = up.bonus("tool-efficiency-per-level", 0.5) * handLevel;
-                    mining = e * e + 1.0;
+                    mining = up.miningBonus(handLevel);
                 }
             }
 

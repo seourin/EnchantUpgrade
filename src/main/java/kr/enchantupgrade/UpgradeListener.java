@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 /**
  * 모루 왼쪽 칸에 장비, 오른쪽 칸에 강화석을 넣으면 결과칸에 강화 미리보기가 나타나고,
  * 결과를 꺼내면 확률에 따라 성공/실패/하락/파괴가 결정된다.
+ * 필요한 강화석 개수는 강화 단계가 오를수록 늘어난다. 강화 후 장비는 모루 칸에 그대로 남는다.
  */
 public final class UpgradeListener implements Listener {
 
@@ -50,7 +51,7 @@ public final class UpgradeListener implements Listener {
             e.setResult(null);
             return;
         }
-        e.setResult(up.createPreview(first, level));
+        e.setResult(up.createPreview(first, level, second.getAmount()));
         e.getView().setRepairCost(1);
     }
 
@@ -80,11 +81,19 @@ public final class UpgradeListener implements Listener {
             return;
         }
 
+        int cost = up.stoneCost(level);
+        if (second.getAmount() < cost) {
+            player.sendMessage(Component.text("강화석이 부족합니다. (필요 " + cost + "개 / 보유 " + second.getAmount() + "개)",
+                    NamedTextColor.RED));
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+            return;
+        }
+
         UpgradeManager.Result result = up.roll(level);
 
-        // 재료 소모: 강화석은 1개 소모, 장비는 결과에 따라 모루 칸에 그대로 남긴다
+        // 재료 소모: 필요한 개수만큼 강화석 소모, 장비는 결과에 따라 모루 칸에 그대로 남긴다
         ItemStack stone = second.clone();
-        stone.setAmount(stone.getAmount() - 1);
+        stone.setAmount(stone.getAmount() - cost);
         inv.setItem(0, null);
         inv.setItem(1, stone.getAmount() <= 0 ? null : stone);
         inv.setItem(2, null);
@@ -93,8 +102,9 @@ public final class UpgradeListener implements Listener {
         switch (result) {
             case SUCCESS -> {
                 out = first.clone();
-                UpgradeManager.setLevel(out, level + 1);
+                up.setLevel(out, level + 1);
                 player.sendMessage(Component.text("강화 성공! +" + level + " -> +" + (level + 1), NamedTextColor.GREEN));
+                up.changeLines(out.getType(), level, level + 1).forEach(player::sendMessage);
                 player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f);
             }
             case FAILURE -> {
@@ -105,8 +115,9 @@ public final class UpgradeListener implements Listener {
             case DOWNGRADE -> {
                 out = first.clone();
                 int down = Math.max(0, level - 1);
-                UpgradeManager.setLevel(out, down);
+                up.setLevel(out, down);
                 player.sendMessage(Component.text("강화 실패! 단계가 하락했습니다. +" + level + " -> +" + down, NamedTextColor.RED));
+                up.changeLines(out.getType(), level, down).forEach(player::sendMessage);
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 0.7f);
             }
             case DESTROY -> {
@@ -115,13 +126,11 @@ public final class UpgradeListener implements Listener {
             }
         }
 
-        // 결과 아이템을 인벤토리로 보내지 않고 모루의 장비 칸(왼쪽)에 다시 넣어서
-        // 창을 닫지 않고 연속으로 강화할 수 있게 한다. (파괴된 경우 칸이 비어 있음)
+        // 결과 아이템을 인벤토리로 보내지 않고 모루의 장비 칸(왼쪽)에 다시 넣어 연속 강화할 수 있게 한다.
         if (out != null) {
             inv.setItem(0, out);
         }
         player.updateInventory();
-        // 모루 결과칸(미리보기)이 새 상태로 갱신되도록 다음 틱에 한 번 더 동기화
         plugin.getServer().getScheduler().runTask(plugin, player::updateInventory);
     }
 }
