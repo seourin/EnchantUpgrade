@@ -2,6 +2,7 @@ package kr.enchantupgrade;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -10,6 +11,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
 import org.bukkit.inventory.AnvilInventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
 /**
  * 모루 왼쪽 칸에 장비, 오른쪽 칸에 강화석을 넣으면 결과칸에 강화 미리보기가 나타나고,
@@ -40,6 +42,18 @@ public final class UpgradeListener implements Listener {
             return;
         }
         if (!Items.isStone(second)) {
+            // 아이템 합치기: 인첸트가 된 아이템끼리는 합칠 수 없고, 아이템 + 인첸트 북(바닐라)은 가능
+            if (first != null && plugin.getConfig().getBoolean("anvil.block-enchanted-merge", true)) {
+                boolean bookIntoItem = second.getType() == Material.ENCHANTED_BOOK
+                        && first.getType() != Material.ENCHANTED_BOOK;
+                if (!bookIntoItem && hasEnchants(first) && hasEnchants(second)) {
+                    e.setResult(null);
+                    if (e.getView().getPlayer() instanceof Player p) {
+                        p.sendActionBar(Component.text("인첸트가 된 아이템끼리는 합칠 수 없습니다. (인첸트 북은 가능)",
+                                NamedTextColor.RED));
+                    }
+                }
+            }
             return;
         }
         if (first == null || !UpgradeManager.isUpgradable(first.getType())) {
@@ -53,6 +67,17 @@ public final class UpgradeListener implements Listener {
         }
         e.setResult(up.createPreview(first, level, second.getAmount()));
         e.getView().setRepairCost(1);
+    }
+
+    /** 인첸트가 붙어 있거나(장비) 저장된 인첸트가 있는(인첸트 북) 아이템인지 */
+    private static boolean hasEnchants(ItemStack item) {
+        if (item == null || item.getType().isAir()) {
+            return false;
+        }
+        if (!item.getEnchantments().isEmpty()) {
+            return true;
+        }
+        return item.getItemMeta() instanceof EnchantmentStorageMeta esm && esm.hasStoredEnchants();
     }
 
     @EventHandler
